@@ -1,0 +1,668 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Publishing Decision</title>
+<meta name="claude:search" content="A scenario-based learning game set in a mock content management system. The player reviews a training announcement before it goes live: they find quality and accessibility issues, judge whether each use of AI belongs in the workflow, assign accountable people, and make the final publish, revise or stop decision. Looks like a real CMS review queue with a live web preview.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--bg:#eef1f6;--card:#fff;--ink:#162033;--mut:#5a6578;--line:#dde3ec;--side:#121a2a;--pri:#2357d6;--pri2:#1a45b3;--bad:#cf3434;--badbg:#fdecec;--ok:#14804f;--okbg:#e6f5ee;--warn:#b86e00;--warnbg:#fff4e0;--ai:#0a7b83;--aibg:#e3f5f6;--r:12px}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow:hidden}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible,[tabindex]:focus-visible{outline:3px solid #7aa2ff;outline-offset:2px}
+#app{display:flex;height:100vh;height:100dvh}
+
+/* sidebar */
+.nav{width:200px;background:var(--side);color:#c8d1e2;display:flex;flex-direction:column;padding:14px 10px;gap:2px;flex:none}
+.brand{display:flex;align-items:center;gap:9px;color:#fff;font-weight:700;font-size:15px;padding:4px 8px 16px}
+.brand i{width:28px;height:28px;border-radius:8px;background:var(--pri);display:grid;place-items:center;font-style:normal;font-size:14px}
+.nav a{display:flex;align-items:center;gap:10px;padding:9px 10px;border-radius:8px;font-size:13px;color:inherit;text-decoration:none}
+.nav a svg{width:17px;height:17px;flex:none;opacity:.8}
+.nav a.on{background:#24304a;color:#fff}
+.nav a b{margin-left:auto;background:var(--bad);color:#fff;font-size:11px;padding:1px 7px;border-radius:9px}
+.nav .foot{margin-top:auto;font-size:11px;color:#7c879c;padding:8px 10px}
+
+.main{flex:1;display:flex;flex-direction:column;min-width:0}
+.top{height:52px;background:#fff;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:14px;padding:0 16px;flex:none}
+.crumb{font-size:13px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.crumb b{color:var(--ink)}
+.search{margin-left:auto;display:flex;align-items:center;gap:8px;background:var(--bg);border-radius:8px;padding:7px 12px;color:var(--mut);font-size:13px;width:200px}
+.bell{position:relative;width:34px;height:34px;border-radius:8px;display:grid;place-items:center;border:0;background:none}
+.bell svg{width:19px}
+.bell span{position:absolute;top:5px;right:6px;width:8px;height:8px;border-radius:50%;background:var(--bad);box-shadow:0 0 0 2px #fff}
+.me{display:flex;align-items:center;gap:8px;font-size:12px;line-height:1.2}
+.av{width:32px;height:32px;border-radius:50%;display:grid;place-items:center;font-weight:700;font-size:12px;color:#fff;flex:none}
+
+/* stepper */
+.bar{display:flex;align-items:center;gap:10px;padding:10px 16px;background:#fff;border-bottom:1px solid var(--line);flex:none}
+.steps{display:flex;align-items:center;flex:1;gap:0}
+.st{display:flex;align-items:center;gap:8px;font-weight:600;font-size:13px;color:var(--mut);white-space:nowrap}
+.st i{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font-style:normal;font-size:12px;background:var(--bg);border:2px solid var(--line);transition:.4s}
+.st.on{color:var(--pri)}.st.on i{background:var(--pri);border-color:var(--pri);color:#fff;box-shadow:0 0 0 5px #2357d622}
+.st.done{color:var(--ok)}.st.done i{background:var(--ok);border-color:var(--ok);color:#fff}
+.ln{flex:1;height:3px;background:var(--line);margin:0 10px;border-radius:3px;overflow:hidden;min-width:14px}
+.ln u{display:block;height:100%;width:0;background:var(--ok);transition:width .8s ease}
+.help{border:1px solid var(--line);background:#fff;border-radius:8px;padding:7px 12px;font-size:12px;font-weight:600;display:flex;gap:6px;align-items:center}
+.help:hover{border-color:var(--pri);color:var(--pri)}
+
+/* stage */
+#stage{flex:1;padding:14px;display:flex;min-height:0}
+.work{flex:1;display:grid;grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);gap:14px;min-height:0;animation:rise .5s ease}
+.work.one{grid-template-columns:minmax(0,1fr)}
+.pane{background:var(--card);border:1px solid var(--line);border-radius:var(--r);display:flex;flex-direction:column;min-height:0;overflow:hidden;box-shadow:0 1px 2px #0f1b3308}
+.ph{display:flex;align-items:center;gap:10px;padding:11px 14px;border-bottom:1px solid var(--line);font-weight:700;font-size:13px;flex:none}
+.ph small{font-weight:500;color:var(--mut)}
+.ph .r{margin-left:auto}
+.pb{padding:14px;overflow:auto;flex:1;min-height:0}
+@keyframes rise{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+
+/* buttons */
+.btn{border:0;border-radius:10px;padding:11px 18px;font-weight:700;font-size:14px;background:var(--pri);color:#fff;display:inline-flex;align-items:center;justify-content:center;gap:8px;box-shadow:0 2px 0 var(--pri2),0 6px 16px #2357d633;transition:transform .15s,box-shadow .15s,background .2s;min-height:44px}
+.btn:hover{transform:translateY(-1px);box-shadow:0 3px 0 var(--pri2),0 10px 22px #2357d640}
+.btn:active{transform:translateY(1px);box-shadow:0 1px 0 var(--pri2)}
+.btn:disabled{background:#b9c3d6;box-shadow:none;cursor:not-allowed;transform:none}
+.btn.ghost{background:#fff;color:var(--ink);border:1px solid var(--line);box-shadow:0 1px 0 var(--line)}
+.btn.ghost:hover{border-color:var(--pri);color:var(--pri)}
+.btn.full{width:100%}
+.btn svg{width:16px;height:16px}
+
+/* browser preview */
+.browser{display:flex;align-items:center;gap:10px;padding:8px 12px;background:#f5f7fa;border-bottom:1px solid var(--line);flex:none}
+.dots{display:flex;gap:5px}.dots i{width:10px;height:10px;border-radius:50%;background:#ff6058}.dots i+i{background:#ffbd2e}.dots i+i+i{background:#28c840}
+.url{flex:1;background:#fff;border:1px solid var(--line);border-radius:7px;padding:5px 10px;font-size:12px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.url b{color:var(--ink);font-weight:500}
+.chip{font-size:11px;font-weight:700;padding:3px 9px;border-radius:20px;background:var(--warnbg);color:var(--warn);white-space:nowrap}
+.chip.ai{background:var(--aibg);color:var(--ai)}.chip.ok{background:var(--okbg);color:var(--ok)}.chip.bad{background:var(--badbg);color:var(--bad)}.chip.blue{background:#e7eefc;color:var(--pri)}
+.site{overflow:auto;flex:1;min-height:0;cursor:zoom-in}
+.sitehd{display:flex;align-items:center;gap:14px;padding:10px 18px;border-bottom:1px solid #eee;font-size:12px}
+.sitehd .lg{display:flex;align-items:center;gap:7px;font-weight:800;font-size:13px;color:#0d3b78}
+.sitehd .lg i{width:20px;height:20px;border-radius:5px;background:#0d3b78}
+.sitehd nav{margin-left:auto;display:flex;gap:14px;color:#555}
+.art{padding:12px 18px 18px;display:grid;gap:9px}
+.tag{font-size:11px;font-weight:700;color:#0d3b78;letter-spacing:.02em}
+.art h1{font-size:19px;line-height:1.2;margin:0;font-weight:800;color:#111}
+.art p{margin:0;font-size:13px;color:#333}
+.hero{height:118px;border-radius:8px;display:block}
+.imgtag{position:absolute;left:8px;bottom:8px;display:flex;flex-wrap:wrap;align-items:center;gap:6px;background:#121a2ae6;color:#fff;font-size:11px;padding:4px 8px;border-radius:6px;max-width:calc(100% - 16px)}
+.imgtag svg{width:13px;height:13px;flex:none}
+.imgtag span{background:#ffffff1f;border-radius:4px;padding:1px 6px}
+.imgtag b{color:#ffb4b4}
+.hero>svg{width:100%;height:100%;display:block;border-radius:8px}
+.facts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;background:#f3f6fb;border-radius:8px;padding:10px 12px;font-size:12px}
+.facts span{display:block;color:#666;font-size:11px}
+.cta{display:flex;align-items:center;gap:12px;font-size:12px;color:#555;flex-wrap:wrap}
+.cta a{color:#b9c2cf;text-decoration:underline;font-weight:600}
+
+/* hotspots */
+.hs{position:relative;border-radius:8px;outline:2px dashed transparent;outline-offset:3px;transition:outline-color .2s,background .3s}
+.hs:hover,.hs:focus-visible{outline-color:#2357d6aa;background:#2357d60a}
+.hs.found{outline:2px solid var(--bad);background:#cf34340d}
+.hs.cleared{outline:2px solid #14804f66}
+.hs .pin{position:absolute;top:-10px;right:-10px;width:24px;height:24px;border-radius:50%;background:var(--bad);color:#fff;font-weight:800;font-size:12px;display:grid;place-items:center;box-shadow:0 2px 6px #0004;animation:pop .45s cubic-bezier(.2,1.6,.4,1);z-index:2}
+.hs.cleared .pin{background:var(--ok)}
+.hs.hint{animation:hint 1.1s ease 2}
+@keyframes hint{50%{outline-color:var(--warn);background:#ffb02022;outline-style:solid}}
+@keyframes pop{from{transform:scale(0)}to{transform:scale(1)}}
+
+/* meta */
+.meta{display:grid;gap:0;font-size:13px}
+.meta div{display:flex;justify-content:space-between;gap:10px;padding:7px 2px;border-bottom:1px dashed var(--line)}
+.meta div span:first-child{color:var(--mut)}
+.meta .miss{color:var(--bad);font-weight:600}
+.meta.hs{padding:2px 6px}
+.found-list{display:grid;gap:8px;margin-top:10px}
+.fi{border:1px solid var(--line);border-left:4px solid var(--bad);border-radius:8px;padding:8px 10px;font-size:12px;animation:slide .4s ease}
+.fi b{display:block;font-size:13px}
+.fi.fp{border-left-color:var(--ok)}
+.empty{border:2px dashed var(--line);border-radius:10px;padding:14px;text-align:center;color:var(--mut);font-size:12px}
+@keyframes slide{from{opacity:0;transform:translateX(16px)}to{opacity:1;transform:none}}
+.meter{height:8px;border-radius:8px;background:var(--bg);overflow:hidden;margin:8px 0 2px}
+.meter u{display:block;height:100%;background:linear-gradient(90deg,var(--bad),var(--warn));width:0;transition:width .6s ease}
+.row{display:flex;gap:8px;align-items:center}
+.sp{flex:1}
+
+/* modal */
+#modal{position:fixed;inset:0;background:#0d1526a6;display:none;place-items:center;padding:14px;z-index:50;backdrop-filter:blur(3px)}
+#modal.on{display:grid;animation:fade .25s}
+.dlg{background:#fff;border-radius:16px;width:min(560px,100%);max-height:100%;overflow:auto;box-shadow:0 24px 60px #0007;animation:zoom .35s cubic-bezier(.2,1.3,.4,1)}
+.dlg .hd{padding:18px 20px 4px;display:flex;gap:14px;align-items:flex-start}
+.dlg .ic{width:46px;height:46px;border-radius:12px;display:grid;place-items:center;flex:none;background:#e7eefc;color:var(--pri)}
+.dlg .ic svg{width:24px;height:24px}
+.dlg .ic.bad{background:var(--badbg);color:var(--bad)}.dlg .ic.ok{background:var(--okbg);color:var(--ok)}.dlg .ic.ai{background:var(--aibg);color:var(--ai)}.dlg .ic.warn{background:var(--warnbg);color:var(--warn)}
+.dlg .k{font-size:12px;font-weight:700;color:var(--mut)}
+.dlg h2{margin:2px 0 0;font-size:20px;line-height:1.2}
+.dlg .bd{padding:10px 20px 6px;font-size:14px;color:#2a3447}
+.dlg .bd p{margin:0 0 10px}
+.dlg ol{margin:4px 0 10px;padding:0;list-style:none;display:grid;gap:8px;counter-reset:s}
+.dlg ol li{counter-increment:s;display:flex;gap:10px;align-items:flex-start;background:var(--bg);border-radius:10px;padding:9px 12px}
+.dlg ol li::before{content:counter(s);flex:none;width:22px;height:22px;border-radius:50%;background:var(--pri);color:#fff;font-weight:700;font-size:12px;display:grid;place-items:center}
+.why{background:var(--warnbg);border-radius:10px;padding:10px 12px;font-size:13px}
+.why b{display:block;color:var(--warn);font-size:12px;margin-bottom:2px}
+.dlg .ft{padding:12px 20px 18px;display:flex;justify-content:flex-end;gap:10px}
+@keyframes fade{from{opacity:0}}
+@keyframes zoom{from{opacity:0;transform:scale(.92) translateY(10px)}}
+
+/* toast */
+#toasts{position:fixed;right:16px;top:60px;display:grid;gap:8px;z-index:40;width:min(330px,calc(100% - 32px))}
+.toast{background:#121a2a;color:#fff;border-radius:10px;padding:11px 14px;font-size:13px;display:flex;gap:10px;align-items:center;box-shadow:0 10px 30px #0005;animation:tin .4s cubic-bezier(.2,1.3,.4,1)}
+.toast i{width:8px;height:8px;border-radius:50%;background:#5b8cff;flex:none}
+.toast.ok i{background:#3ad08a}.toast.bad i{background:#ff6b6b}
+.toast.out{animation:tout .35s forwards}
+@keyframes tin{from{opacity:0;transform:translateY(-16px)}}
+@keyframes tout{to{opacity:0;transform:translateX(40px)}}
+
+/* assess */
+.hist{display:grid;gap:0;position:relative}
+.hv{display:flex;gap:12px;padding:0 0 14px;position:relative;opacity:0;animation:rise .5s ease forwards}
+.hv::before{content:"";position:absolute;left:15px;top:30px;bottom:0;width:2px;background:var(--line)}
+.hv:last-child::before{display:none}
+.hv .av{width:32px;height:32px;font-size:11px}
+.hv b{font-size:13px}.hv p{margin:2px 0 0;font-size:12px;color:var(--mut)}
+.hv .chip{margin-left:6px}
+.case{display:flex;flex-direction:column;gap:12px;animation:rise .45s ease}
+.scn{background:var(--aibg);border:1px solid #bfe6e8;border-radius:12px;padding:12px 14px;font-size:14px}
+.scn small{display:block;font-weight:700;color:var(--ai);font-size:12px;margin-bottom:3px}
+.opts{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.opt{border:2px solid var(--line);background:#fff;border-radius:12px;padding:12px;text-align:left;display:grid;gap:3px;transition:.2s;min-height:44px}
+.opt b{font-size:14px}.opt span{font-size:12px;color:var(--mut)}
+.opt:hover:not(:disabled){border-color:var(--pri);transform:translateY(-2px);box-shadow:0 8px 18px #2357d61f}
+.opt.sel{border-color:var(--pri);background:#f0f4ff}
+.opt.right{border-color:var(--ok);background:var(--okbg)}
+.opt.wrong{border-color:var(--bad);background:var(--badbg)}
+.opt:disabled{cursor:default}
+.reasons{display:grid;gap:8px}
+.rs{border:2px solid var(--line);background:#fff;border-radius:10px;padding:10px 12px;text-align:left;font-size:13px;transition:.2s;display:flex;gap:10px;align-items:center;min-height:44px}
+.rs::before{content:"";width:16px;height:16px;border-radius:50%;border:2px solid #b4bfd2;flex:none}
+.rs:hover:not(:disabled){border-color:var(--pri)}
+.rs.right{border-color:var(--ok);background:var(--okbg)}.rs.right::before{background:var(--ok);border-color:var(--ok)}
+.rs.wrong{border-color:var(--bad);background:var(--badbg)}.rs.wrong::before{background:var(--bad);border-color:var(--bad)}
+.rs:disabled{cursor:default}
+.lbl{font-size:12px;font-weight:700;color:var(--mut)}
+.fb{border-radius:10px;padding:10px 12px;font-size:13px;animation:rise .35s ease}
+.fb.ok{background:var(--okbg);color:#0d5a37}.fb.bad{background:var(--badbg);color:#8b1f1f}
+.dots2{display:flex;gap:6px}.dots2 i{width:28px;height:6px;border-radius:4px;background:var(--line);transition:.3s}.dots2 i.on{background:var(--pri)}.dots2 i.ok{background:var(--ok)}.dots2 i.bad{background:var(--bad)}
+
+/* decide */
+.disc{display:flex;gap:10px;align-items:center;background:var(--warnbg);border:1px solid #f3d29a;color:#6b4300;border-radius:10px;padding:9px 12px;font-size:13px}.disc svg{width:18px;height:18px;flex:none;color:var(--warn)}
+.note{font-size:12px;color:var(--mut);font-style:italic;margin:0}
+#app .help{white-space:nowrap}
+@media (max-width:760px){#muteBtn{font-size:0;gap:0;padding:7px 9px}}
+.dec{display:grid;gap:10px}
+.dbtn{border:2px solid var(--line);background:#fff;border-radius:14px;padding:14px;display:flex;gap:14px;align-items:center;text-align:left;transition:.2s;min-height:64px}
+.dbtn .ic{width:42px;height:42px;border-radius:12px;display:grid;place-items:center;flex:none;font-size:20px;font-weight:800}
+.dbtn b{font-size:15px;display:block}.dbtn span{font-size:12px;color:var(--mut)}
+.dbtn.g .ic{background:var(--okbg);color:var(--ok)}.dbtn.y .ic{background:var(--warnbg);color:var(--warn)}.dbtn.r .ic{background:var(--badbg);color:var(--bad)}
+.dbtn:hover:not(:disabled){transform:translateY(-2px);box-shadow:0 10px 22px #0f1b331a}
+.dbtn.g:hover{border-color:var(--ok)}.dbtn.y:hover{border-color:var(--warn)}.dbtn.r:hover{border-color:var(--bad)}
+.dbtn.picked{border-color:var(--pri);box-shadow:0 0 0 4px #2357d61f}
+.dbtn:disabled{cursor:default;opacity:.55}.dbtn.picked:disabled{opacity:1}
+.sum{display:grid;gap:8px}
+.si{display:flex;gap:10px;align-items:center;padding:9px 12px;border-radius:10px;background:var(--bg);font-size:13px}
+.si i{width:24px;height:24px;border-radius:50%;display:grid;place-items:center;font-style:normal;font-weight:800;font-size:12px;color:#fff;flex:none;background:var(--bad)}
+.si.ok i{background:var(--ok)}.si.ai i{background:var(--ai)}
+.mini{position:relative;border:1px solid var(--line);border-radius:10px;padding:12px;background:#fff;overflow:hidden}
+.mini h3{margin:0 0 4px;font-size:14px}.mini p{margin:0;font-size:12px;color:var(--mut)}
+.stamp{position:absolute;inset:0;display:grid;place-items:center;pointer-events:none}
+.stamp span{border:4px solid currentColor;border-radius:10px;padding:6px 14px;font-weight:800;font-size:18px;transform:rotate(-9deg);background:#fffd;animation:stamp .55s cubic-bezier(.2,1.4,.4,1);white-space:nowrap}
+@keyframes stamp{from{transform:rotate(-9deg) scale(2.6);opacity:0}60%{opacity:1}to{transform:rotate(-9deg) scale(1)}}
+
+/* instructions page */
+.ins{display:flex;flex-direction:column;gap:12px}
+.ins p{margin:2px 0 0;font-size:13px;color:#2a3447}
+.insTop{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
+.insTop>div{background:var(--bg);border-radius:12px;padding:10px 14px}
+.insGrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.insC{border:1px solid var(--line);border-radius:12px;padding:10px 12px;display:flex;flex-direction:column;gap:6px;animation:rise .5s ease backwards}
+.insC .dlg{all:unset}.insC .ic{width:32px;height:32px;border-radius:10px;display:grid;place-items:center;background:#e7eefc;color:var(--pri)}
+.insC .ic svg{width:20px;height:20px}.insC .ic.ai{background:var(--aibg);color:var(--ai)}.insC .ic.warn{background:var(--warnbg);color:var(--warn)}
+.insC b{font-size:14px}.insC p{font-size:12.5px;line-height:1.4}.insTop>div{padding:8px 12px!important}
+.insTips{display:flex;gap:10px;flex-wrap:wrap}
+.insTips>span{display:flex;gap:8px;align-items:center;font-size:12px;color:var(--mut);background:#f0f4ff;border-radius:20px;padding:6px 12px}
+.insTips svg{width:15px;height:15px;color:var(--pri);flex:none}
+@media (max-width:760px){.insTop,.insGrid{grid-template-columns:minmax(0,1fr)}}
+/* report */
+.rep{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:14px;min-height:0;flex:1;animation:rise .5s}
+.score{display:grid;gap:10px}
+.sc b{display:flex;justify-content:space-between;font-size:13px}
+.sc .meter u{background:var(--pri)}
+.big{flex:none;font-size:44px;font-weight:800;line-height:1;color:var(--pri)}
+.tick{display:grid;gap:6px}
+.tick div{display:grid;grid-template-columns:auto 1fr auto;gap:10px;align-items:center;border:1px solid var(--line);border-radius:10px;padding:8px 10px;font-size:12px;animation:slide .4s ease backwards}
+.tick .av{width:26px;height:26px;font-size:10px}
+.key{background:#121a2a;color:#fff;border-radius:12px;padding:12px 14px;font-size:13px}
+.key b{color:#9fc0ff}
+
+/* intro */
+.intro{flex:1;display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:14px;animation:rise .5s}
+.queue .q{display:flex;align-items:center;gap:12px;padding:12px 14px;border-bottom:1px solid var(--line);font-size:13px}
+.queue .q.new{background:#f0f4ff;animation:glow 2s ease infinite}
+@keyframes glow{50%{background:#e0e9ff}}
+.queue .q small{display:block;color:var(--mut);font-size:12px}
+.skel{height:10px;border-radius:6px;background:linear-gradient(90deg,#eef1f6 25%,#e2e7ef 50%,#eef1f6 75%);background-size:200% 100%;animation:sh 1.4s infinite}
+@keyframes sh{to{background-position:-200% 0}}
+.hero2{background:#121a2a;color:#fff;border-radius:var(--r);padding:22px;display:flex;flex-direction:column;gap:12px;position:relative;overflow:hidden}
+.hero2 h1{font-size:30px;line-height:1.08;margin:0}
+.hero2 p{margin:0;color:#c3cde0;font-size:14px}
+.hero2 .stg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.hero2 .stg div{background:#1e2840;border-radius:10px;padding:10px;font-size:12px;color:#c3cde0}
+.hero2 .stg b{display:block;color:#fff;font-size:13px}
+.orb{position:absolute;right:-60px;top:-60px;width:200px;height:200px;border-radius:50%;border:2px dashed #2357d6;animation:spin 30s linear infinite;opacity:.6}
+.orb::after{content:"";position:absolute;inset:30px;border-radius:50%;border:2px solid #0a7b8366}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+@media (max-width:900px){.nav{width:60px;padding:14px 8px}.nav a span,.nav a b,.brand span,.nav .foot{display:none}.nav a{justify-content:center}.search{display:none}.people{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media (max-width:760px){
+ .nav{display:none}.me div{display:none}.st span{display:none}
+ #stage{padding:8px}
+ .work,.intro,.rep{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1.25fr) minmax(0,1fr);gap:8px}
+ .work.one{grid-template-rows:minmax(0,1fr)}
+ .intro{grid-template-rows:auto minmax(0,1fr)}
+ .hero2{padding:16px}.hero2 h1{font-size:22px}.hero2 .stg{display:none}.orb{display:none}
+ .people{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .tk{grid-template-columns:minmax(0,1fr)}
+ .opts{grid-template-columns:minmax(0,1fr)}
+ .facts{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+ .sitehd nav{display:none}
+}
+@media (max-height:600px){.bar{padding:6px 16px}.top{height:44px}.hero{height:90px}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}.hv{opacity:1}}
+</style>
+</head>
+<body>
+<div id="app">
+  <aside class="nav" aria-label="CMS navigation">
+    <div class="brand"><i>C</i><span>Centre CMS</span></div>
+    <a href="#" tabindex="-1"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12l9-8 9 8M5 10v10h14V10"/></svg><span>Dashboard</span></a>
+    <a href="#" tabindex="-1"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16v16H4zM8 9h8M8 13h8M8 17h5"/></svg><span>Content</span></a>
+    <a href="#" tabindex="-1"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 16l5-5 4 4 3-3 6 6"/></svg><span>Media</span></a>
+    <a href="#" class="on" tabindex="-1"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 11l3 3 8-8M20 12v7a1 1 0 01-1 1H5a1 1 0 01-1-1V5a1 1 0 011-1h11"/></svg><span>Review queue</span><b>1</b></a>
+    <a href="#" tabindex="-1"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19 12a7 7 0 00-.1-1.3l2-1.6-2-3.4-2.4 1a7 7 0 00-2.2-1.3L14 3h-4l-.4 2.4a7 7 0 00-2.2 1.3l-2.4-1-2 3.4 2 1.6A7 7 0 005 12c0 .4 0 .9.1 1.3l-2 1.6 2 3.4 2.4-1a7 7 0 002.2 1.3L10 21h4l.4-2.4a7 7 0 002.2-1.3l2.4 1 2-3.4-2-1.6c.1-.4.1-.9.1-1.3z"/></svg><span>Settings</span></a>
+    <div class="foot">Digital channels · Web, LinkedIn, Newsletter</div>
+  </aside>
+  <div class="main">
+    <header class="top">
+      <div class="crumb">Review queue / <b id="crumb">Today's submissions</b></div>
+      <div class="search"><svg width="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>Search content</div>
+      <button class="bell" aria-label="Notifications" id="bell"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 8a6 6 0 1112 0c0 7 3 8 3 8H3s3-1 3-8M10 20a2 2 0 004 0"/></svg><span></span></button>
+      <div class="me"><div class="av" style="background:#2357d6;font-size:10px">You</div><div><b>You</b><br><small style="color:var(--mut)">Content reviewer</small></div></div>
+    </header>
+    <div class="bar">
+      <div class="steps" id="steps"></div>
+      <button class="help" id="muteBtn" data-quiet="1" aria-label="Toggle sound"></button>
+      <button class="help" id="helpBtn" aria-label="Show instructions"><svg width="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 015 .5c0 1.5-2.5 2-2.5 3.5M12 17h.01"/></svg>How to play</button>
+    </div>
+    <main id="stage" aria-live="polite"></main>
+  </div>
+</div>
+<div id="modal" role="dialog" aria-modal="true"></div>
+<div id="toasts"></div>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const stage=$('#stage');
+const IC={
+ info:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5h.01"/></svg>',
+ search:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>',
+ warn:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 3l10 18H2zM12 10v5M12 18h.01"/></svg>',
+ ok:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M5 12l5 5 9-10"/></svg>',
+ ai:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 3l1.8 4.6L18 9.4l-4.2 1.8L12 16l-1.8-4.8L6 9.4l4.2-1.8zM19 15l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8zM5 15l.6 1.4L7 17l-1.4.6L5 19l-.6-1.4L3 17l1.4-.6z"/></svg>',
+ people:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0113 0M16 4.5a3.5 3.5 0 010 7M18 14a6 6 0 013.5 6"/></svg>',
+ gavel:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M14 4l6 6M11 7l6 6M8.5 9.5l6 6M12.5 5.5l-5 5M3 21l7-7M2 22h10"/></svg>',
+ arrow:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6"><path d="M5 12h14M13 6l6 6-6 6"/></svg>',
+ bulb:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M9 18h6M10 21h4M12 3a6 6 0 00-3.5 10.9c.6.5 1 1.2 1 2V16h5v-.1c0-.8.4-1.5 1-2A6 6 0 0012 3z"/></svg>'
+};
+const S={stage:0,found:[],flags:[],hints:0,assess:[],decision:null,decTries:0};
+
+/* ---------- sound ---------- */
+let ac=null,muted=false;
+try{muted=localStorage.getItem('pd-muted')==='1'}catch(e){}
+function tone(f,d,type,v,delay){
+ if(muted)return;
+ try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();if(ac.state==='suspended')ac.resume();
+  const t=ac.currentTime+(delay||0),o=ac.createOscillator(),g=ac.createGain();
+  o.type=type||'sine';o.frequency.setValueAtTime(f,t);
+  g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v||.03,t+.015);g.gain.exponentialRampToValueAtTime(.0001,t+d);
+  o.connect(g);g.connect(ac.destination);o.start(t);o.stop(t+d+.05)}catch(e){}
+}
+const SFX={
+ click:()=>tone(720,.07,'sine',.018),
+ open:()=>{tone(523,.2,'sine',.025);tone(784,.25,'sine',.02,.07)},
+ found:()=>{tone(587,.22,'triangle',.03);tone(880,.3,'sine',.025,.08)},
+ ok:()=>{tone(659,.22,'sine',.03);tone(880,.22,'sine',.026,.09);tone(1175,.35,'sine',.022,.18)},
+ bad:()=>{tone(392,.22,'triangle',.028);tone(311,.32,'triangle',.024,.1)},
+ stage:()=>[523,659,784,1047].forEach((f,i)=>tone(f,.4,'sine',.022,i*.09)),
+ stamp:()=>{tone(130,.28,'triangle',.06);tone(98,.35,'sine',.05,.03)}
+};
+function snd(k){SFX[k]&&SFX[k]()}
+document.addEventListener('click',e=>{const b=e.target.closest('button,[role=button]');if(b&&!b.disabled&&!b.dataset.quiet)snd('click')},true);
+function drawMute(){const b=$('#muteBtn');b.innerHTML=(muted?'<svg width="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M4 9h4l5-4v14l-5-4H4zM17 9l5 6M22 9l-5 6"/></svg>Sound off':'<svg width="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M4 9h4l5-4v14l-5-4H4zM17 8.5a5 5 0 010 7M19.5 6a8.5 8.5 0 010 12"/></svg>Sound on');b.setAttribute('aria-pressed',String(!muted))}
+$('#muteBtn').onclick=()=>{muted=!muted;try{localStorage.setItem('pd-muted',muted?'1':'0')}catch(e){};drawMute();if(!muted)snd('open')};
+drawMute();
+
+/* ---------- stepper ---------- */
+const STEPS=['Decode','Assess','Decide'];
+let lastStage=0;
+function drawSteps(){
+ if(S.stage>lastStage&&S.stage>0)snd('stage');lastStage=S.stage;
+ $('#steps').innerHTML=STEPS.map((n,i)=>{
+  const k=i+1,c=S.stage>k?'done':S.stage===k?'on':'';
+  return (i?`<div class="ln"><u style="width:${S.stage>k-1&&S.stage>=k?100:0}%"></u></div>`:'')+
+   `<div class="st ${c}"><i>${S.stage>k?'✓':k}</i><span>${n}</span></div>`}).join('');
+}
+
+/* ---------- modal + toast ---------- */
+let onClose=null;
+function modal(o){
+ const m=$('#modal');
+ m.innerHTML=`<div class="dlg"><div class="hd"><div class="ic ${o.tone||''}">${IC[o.icon||'info']}</div><div><div class="k">${o.kicker||''}</div><h2>${o.title}</h2></div></div>
+ <div class="bd">${o.html||''}${o.steps?'<ol>'+o.steps.map(s=>`<li><div>${s}</div></li>`).join('')+'</ol>':''}</div>
+ <div class="ft">${o.alt?`<button class="btn ghost" id="mAlt">${o.alt}</button>`:''}<button class="btn" id="mOk">${o.btn||'Got it'} ${IC.arrow}</button></div></div>`;
+ m.classList.add('on');onClose=o.onClose||null;setTimeout(()=>snd(o.sfx||'open'),40);
+ $('#mOk').onclick=closeModal;
+ if(o.alt)$('#mAlt').onclick=()=>{m.classList.remove('on');o.onAlt&&o.onAlt()};
+ setTimeout(()=>$('#mOk').focus(),60);
+}
+function closeModal(){$('#modal').classList.remove('on');const f=onClose;onClose=null;f&&f()}
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('#modal').classList.contains('on'))closeModal()});
+function toast(msg,t=''){
+ const d=document.createElement('div');d.className='toast '+t;d.innerHTML=`<i></i><div>${msg}</div>`;
+ $('#toasts').appendChild(d);setTimeout(()=>{d.classList.add('out');setTimeout(()=>d.remove(),400)},3400);
+}
+
+/* ---------- people ---------- */
+const P={
+ amira:{n:'Amira Haddad',r:'Programme Officer · author',c:'#c2410c',i:'AH'},
+ luis:{n:'Luis Ferreira',r:'Programme Manager',c:'#0f766e',i:'LF'},
+ web:{n:'Sara Mendes',r:'Web & Comms Editor',c:'#7c3aed',i:'SM'},
+ head:{n:'Kwame Owusu',r:'Head of Unit',c:'#1d4ed8',i:'KO'},
+ ai:{n:'AI writing assistant',r:'Tool, not a person',c:'#0a7b83',i:'AI'}
+};
+const av=k=>`<span class="av" style="background:${P[k].c}">${P[k].i}</span>`;
+
+/* ---------- INTRO ---------- */
+function intro(){
+ S.stage=0;drawSteps();$('#crumb').textContent="Today's submissions";$('#modal').classList.remove('on');
+ stage.innerHTML=`<div class="intro">
+ <div class="hero2"><div class="orb"></div>
+  <span class="chip blue" style="align-self:flex-start">Scenario game · about 10 minutes</span>
+  <h1>The Publishing Decision</h1>
+  <p>You are the last reviewer before content goes live on the Centre's digital channels. Your job is not to get it published at all costs. It is to decide when to publish, when to revise, and when to stop.</p>
+  <div class="stg"><div><b>1 · Decode</b>Find what is wrong with the content</div><div><b>2 · Assess</b>Decide whether AI belongs here</div><div><b>3 · Decide</b>Publish, revise or stop</div></div>
+  <div class="row" style="margin-top:auto;flex-wrap:wrap"><button class="btn" id="go">Read the instructions ${IC.arrow}</button></div>
+ </div>
+ <div class="pane queue"><div class="ph">Review queue <small>· 1 waiting for you</small><span class="r chip">Due today</span></div>
+  <div class="q new"><span class="av" style="background:${P.amira.c}">AH</span><div style="flex:1"><b>Announcement: new training programme</b><small>Submitted by Amira Haddad · Website + LinkedIn · 09:12</small></div><span class="chip">Pending review</span></div>
+  <p class="note" style="padding:10px 14px">Names in this scenario are fictional.</p>${[1,2,3].map(()=>`<div class="q"><span class="av" style="background:#d5dbe6"></span><div style="flex:1;display:grid;gap:6px"><div class="skel" style="width:70%"></div><div class="skel" style="width:45%"></div></div></div>`).join('')}
+ </div></div>`;
+ $('#go').onclick=instructions;
+ setTimeout(()=>toast('New submission waiting for review: “Announcement: new training programme”'),700);
+}
+
+/* ---------- LEARNER INSTRUCTIONS ---------- */
+function instructions(){
+ S.stage=0;drawSteps();$('#crumb').textContent='Learner instructions';
+ const G=[
+  ['search','','1 · Decode','Find what is wrong','Inspect the web preview and publishing details. Click anything that looks wrong. Find all 5 issues and learn why each one matters.'],
+  ['ai','ai','2 · Assess','Does AI belong here?','For 4 cases, choose A (AI with human oversight) or B (AI does not belong). Then pick the reason behind your choice.'],
+  ['gavel','warn','3 · Decide','Make the call','Choose Ready to publish, Needs revision or Do not publish. Then see your review report.']];
+ stage.innerHTML=`<div class="work one"><div class="pane">
+  <div class="ph">Learner instructions <span class="r chip blue">Read before you start</span></div>
+  <div class="pb ins">
+   <div class="disc">${IC.info}<span><b>Please note:</b> all names, people and web addresses in this game are made up. Any resemblance to real people is coincidental.</span></div>
+   <div class="insTop"><div><div class="lbl">Your role</div><p>You are the <b>content reviewer</b>. A colleague has submitted an announcement for the Centre's website and LinkedIn. Nothing goes live until you decide.</p></div>
+   <div><div class="lbl">Your goal</div><p>Not to publish at all costs. Decide <b>when to publish, when to revise and when to stop</b>, and make sure a person, not a tool, is accountable.</p></div></div>
+   <div class="insGrid">${G.map((g,i)=>`<div class="insC" style="animation-delay:${.1+i*.12}s"><div class="dlg"><div class="ic ${g[1]}">${IC[g[0]]}</div></div><div><div class="lbl">${g[2]}</div><b>${g[3]}</b><p>${g[4]}</p></div></div>`).join('')}</div>
+   <div class="insTips"><span>${IC.info}<span>A pop-up explains what to do at the start of each stage.</span></span><span>${IC.bulb}<span>Stuck in Decode? Use the <b>Hint</b> button.</span></span><span>${IC.search}<span>Need the steps again? Click <b>How to play</b> at the top.</span></span></div>
+   <p class="note">All names, people and web addresses in this scenario are made up for learning purposes. Any resemblance to real people is coincidental.</p>
+  </div>
+  <div class="ph" style="border-top:1px solid var(--line);border-bottom:0"><span style="color:var(--mut);font-weight:500;font-size:12px">About 10 minutes · <i>all names in this scenario are made up</i></span><button class="btn r" id="go2">I'm ready: open the submission ${IC.arrow}</button></div>
+ </div></div>`;
+ $('#go2').onclick=startDecode;
+}
+
+/* ---------- STAGE 1: DECODE ---------- */
+const ISSUES={
+ img:{t:'Inaccessible image',c:'Accessibility',what:'The image label shows <b>Alt text: empty</b>, so a screen reader announces nothing useful. The key message (“Enrol now, limited places”) is also baked into the picture in pale yellow on cream, with a contrast ratio of 1.3 : 1. The minimum for readable text is 4.5 : 1.',why:'Screen-reader users get nothing, and people with low vision cannot read the text. Content on public channels must work for everyone, and key information should never live only inside an image.'},
+ title:{t:'Off-brand message',c:'Consistency',what:'The headline uses a name that does not match the official programme title (“Digital Skills for Inclusive Workplaces”) and promises a “guaranteed dream job”.',why:'Inconsistent names confuse applicants and search. Hype and guarantees clash with the Centre\'s measured, factual voice and promise something no training can deliver.'},
+ stat:{t:'Unverified claim',c:'Facts',what:'“95% of graduates land a new job within three months” has no source, and no one on the programme team recognises the figure.',why:'A precise number looks authoritative, so readers trust it. If it cannot be traced to real evaluation data, publishing it misleads people and puts the Centre\'s credibility at risk.'},
+ dates:{t:'Outdated information',c:'Accuracy',what:'The dates, deadline and fee are from the 2025 edition. The application deadline has already passed.',why:'Applicants act on dates and prices. Old details lead to missed deadlines, complaints and extra work for the team answering them.'},
+ meta:{t:'No owner or review date',c:'Governance',what:'The publishing details show no content owner and no review date.',why:'Without an owner, nobody is responsible for keeping the page accurate. Without a review date, out-of-date content stays live and nobody notices.'}
+};
+const FINE={
+ desc:{t:'Programme description',why:'This paragraph is accurate, plain and matches the course catalogue. Not every part of a submission is a problem: good reviewers recognise what already works.'},
+ contact:{t:'Contact details',why:'The contact address is the programme\'s official inbox and it is monitored. No change needed here.'}
+};
+const ORDER=['img','title','stat','dates','meta'];
+function startDecode(){
+ S.stage=1;drawSteps();$('#crumb').textContent='#2481 · Announcement: new training programme';
+ stage.innerHTML=`<div class="work">
+ <div class="pane">
+  <div class="browser"><div class="dots"><i></i><i></i><i></i></div><div class="url">https://<b>centre.example</b>/news/digital-skills-academy</div><span class="chip">Preview · not live</span></div>
+  <div class="site" id="site">
+   <div class="sitehd"><span class="lg"><i></i>The Centre</span><nav><span>Programmes</span><span>News</span><span>About</span></nav></div>
+   <div class="art">
+    <div class="hs hero" data-h="img" tabindex="0" role="button" aria-label="Inspect banner image">${heroSVG()}<div class="imgtag"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 16l5-5 4 4 3-3 6 6"/></svg>banner-enrol-now.png<span>Alt text: <b>empty</b></span><span>Text contrast: <b>1.3 : 1</b></span></div></div>
+    <div class="tag">NEWS · TRAINING</div>
+    <h1 class="hs" data-h="title" tabindex="0" role="button">Digital Skills Academy: the revolutionary AI-powered course that guarantees your dream job!</h1>
+    <p class="hs" data-h="desc" tabindex="0" role="button">This blended programme helps managers and HR professionals use digital tools to build fair, accessible and inclusive workplaces. It combines three weeks online with one week on campus.</p>
+    <p class="hs" data-h="stat" tabindex="0" role="button"><b>95% of our graduates land a new job within three months</b>, making this the most successful course of its kind anywhere.</p>
+    <div class="hs facts" data-h="dates" tabindex="0" role="button"><div><span>Dates</span><b>12–30 May 2025</b></div><div><span>Applications close</span><b>15 March 2025</b></div><div><span>Fee</span><b>€1,200</b></div></div>
+    <div class="cta"><span class="hs" data-h="contact" tabindex="0" role="button" style="padding:2px 4px">Questions? digitalskills@centre.example</span><a>Click here</a></div>
+   </div>
+  </div>
+ </div>
+ <div class="pane">
+  <div class="ph">Review panel <span class="r chip" id="cnt">0 of 5 issues</span></div>
+  <div class="pb">
+   <div class="disc" style="margin-bottom:10px;font-size:12px">${IC.info}<span>Names in this scenario are made up.</span></div>
+   <div class="lbl">Publishing details</div>
+   <div class="meta hs" data-h="meta" tabindex="0" role="button" aria-label="Inspect publishing details">
+    <div><span>Author</span><span>Amira Haddad <small style="color:var(--mut)">(fictional)</small></span></div>
+    <div><span>Channels</span><span>Website, LinkedIn</span></div>
+    <div><span>Content owner</span><span class="miss">Not assigned</span></div>
+    <div><span>Review date</span><span class="miss">Not set</span></div>
+   </div>
+   <div class="meter"><u id="mt"></u></div>
+   <div class="found-list" id="fl"><div class="empty">Click anything in the preview or the publishing details that looks wrong. Your findings will appear here.</div></div>
+  </div>
+  <div class="ph" style="border-top:1px solid var(--line);border-bottom:0">
+   <button class="btn ghost" id="hint">${IC.bulb} Hint</button>
+   <button class="btn r" id="next1" disabled>Continue to Assess ${IC.arrow}</button>
+  </div>
+ </div></div>`;
+ stage.querySelectorAll('.hs').forEach(el=>{
+  const go=()=>inspect(el);
+  el.addEventListener('click',go);
+  el.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();go()}});
+ });
+ $('#hint').onclick=hint;
+ $('#next1').onclick=()=>modal({icon:'ok',tone:'ok',kicker:'Stage 1 complete',title:'You decoded the submission',html:`<p>You found all five issues${S.flags.length?` and checked ${S.flags.length} part${S.flags.length>1?'s':''} that ${S.flags.length>1?'were':'was'} already fine`:''}.</p><p>But there is something the submission form didn't tell you. Look at how this content was made.</p>`,btn:'Open version history',onClose:startAssess});
+ help1();
+}
+function help1(){
+ modal({icon:'search',kicker:'Stage 1 of 3 · Decode',title:'What is wrong with this content?',
+  html:'<p>Amira has submitted an announcement for a new training programme. Before it goes live, inspect it like a real reviewer.</p>',
+  steps:['Hover over the web preview and the <b>Publishing details</b> panel. Anything you can inspect gets a dashed outline. Look closely at labels too, such as the image details.','<b>Click</b> anything you think is a problem. You\'ll see what is wrong and <b>why it matters</b>.','Find all <b>5 issues</b>. Some parts are fine, and spotting those counts too.','Stuck? Use <b>Hint</b>. When you have all 5, click <b>Continue to Assess</b>.'],
+  btn:'Start inspecting'});
+}
+function inspect(el){
+ const k=el.dataset.h;
+ if(ISSUES[k]){
+  const it=ISSUES[k];
+  if(S.found.includes(k)){toast('Already logged: '+it.t);return}
+  S.found.push(k);el.classList.add('found');
+  el.insertAdjacentHTML('beforeend',`<span class="pin">${S.found.length}</span>`);
+  modal({icon:'warn',tone:'bad',sfx:'found',kicker:'Issue found · '+it.c,title:it.t,html:`<p>${it.what}</p><div class="why"><b>Why it matters</b>${it.why}</div>`,btn:'Log this issue'});
+  addFinding(`<div class="fi"><b>${S.found.length}. ${it.t}</b>${it.c}</div>`);
+  const n=S.found.length;$('#cnt').textContent=`${n} of 5 issues`;$('#mt').style.width=n*20+'%';
+  if(n===5){$('#cnt').className='r chip ok';$('#next1').disabled=false;toast('All 5 issues found. You can continue to Assess.','ok')}
+ }else{
+  const it=FINE[k];
+  if(S.flags.includes(k)){toast('You already checked this: it\'s fine.');return}
+  S.flags.push(k);el.classList.add('cleared');el.insertAdjacentHTML('beforeend','<span class="pin">✓</span>');
+  modal({icon:'ok',tone:'ok',sfx:'ok',kicker:'Checked · no issue',title:it.t+' looks fine',html:`<p>${it.why}</p>`,btn:'Keep inspecting'});
+  addFinding(`<div class="fi fp"><b>${it.t}</b>Checked, no change needed</div>`);
+ }
+}
+function addFinding(h){const fl=$('#fl');const e=fl.querySelector('.empty');e&&e.remove();fl.insertAdjacentHTML('beforeend',h)}
+function hint(){
+ const k=ORDER.find(x=>!S.found.includes(x));if(!k)return;S.hints++;
+ const el=stage.querySelector(`[data-h="${k}"]`);el.scrollIntoView({block:'center',behavior:'smooth'});
+ el.classList.remove('hint');void el.offsetWidth;el.classList.add('hint');
+ toast('Look at the highlighted area. What could go wrong once it is live?');
+}
+function heroSVG(){
+ return `<svg viewBox="0 0 600 120" preserveAspectRatio="xMidYMid slice"><rect width="600" height="120" fill="#fff6d6"/>
+ <circle cx="520" cy="20" r="70" fill="#ffeeb0"/><rect x="40" y="38" width="120" height="70" rx="6" fill="#334a77"/><rect x="48" y="45" width="104" height="52" rx="3" fill="#a9c4f5"/><rect x="28" y="106" width="144" height="8" rx="3" fill="#24365a"/>
+ <circle cx="230" cy="52" r="16" fill="#e0a37c"/><rect x="208" y="70" width="44" height="50" rx="16" fill="#2f8f83"/>
+ <circle cx="292" cy="56" r="15" fill="#8a5a3c"/><rect x="272" y="73" width="40" height="47" rx="15" fill="#c85a3a"/>
+ <text x="340" y="58" font-family="Inter,Arial" font-weight="800" font-size="24" fill="#f3dd88">ENROL NOW!</text>
+ <text x="340" y="86" font-family="Inter,Arial" font-weight="600" font-size="15" fill="#f1dc98">Limited places · apply today</text></svg>`;
+}
+
+/* ---------- STAGE 2: ASSESS ---------- */
+const CASES=[
+ {s:'Amira gave the AI writing assistant her programme notes, and it <b>drafted the announcement</b>. She lightly edited the tone and submitted it.',
+  a:'A',r:['Drafting is a reasonable support task, but a person must check every fact and claim. This draft already contains an invented statistic.','An AI draft that reads well is reliable enough, so no extra checking is needed.','Any content drafted with AI has to be rejected outright.'],ok:0,
+  fb:'AI can help with a first draft. The 95% figure shows why human oversight is not optional: the tool produced a confident claim that no one can source. The person who submits is responsible for what it says.'},
+ {s:'The assistant suggests adding <b>three quotes from “past participants”</b> to make the page more persuasive. No real participant said these words.',
+  a:'B',r:['Invented testimonials present made-up statements as real people\'s words. This misleads readers and damages trust in the Centre.','Quotes are fine as long as they sound realistic.','Quotes are fine if a staff member edits the wording first.'],ok:0,
+  fb:'No amount of review fixes this. The problem is not the quality of the output, it is the task itself: fabricating evidence. If testimonials are wanted, collect real ones with consent.'},
+ {s:'Once the text is approved, the team wants to use AI to <b>translate the announcement into French and Spanish</b> for the other language pages.',
+  a:'A',r:['Translation is a good support task, provided a fluent colleague checks accuracy, tone and terminology before it goes live.','Machine translation into official languages is always accurate, so it can go live straight away.','Translation is too sensitive for AI under any circumstances.'],ok:0,
+  fb:'AI translation saves time, but it can miss terminology, tone or meaning. A fluent reviewer verifies the output and takes responsibility for it.'},
+ {s:'To speed up follow-up, someone proposes pasting <b>applicants\' names, emails and CVs into a free public AI chatbot</b> to write personalised replies.',
+  a:'B',r:['It exposes personal data to an external tool that is not approved for it. Privacy and data protection come before speed.','It\'s fine because the replies will be checked before sending.','It\'s fine because applicants shared their data with the Centre anyway.'],ok:0,
+  fb:'Checking the replies afterwards does not undo the data exposure. Personal data must only go into approved tools that meet the Centre\'s data protection rules.'}
+];
+let ci=0;
+function startAssess(){
+ S.stage=2;drawSteps();ci=0;S.assess=[];
+ const H=[
+  ['amira','Programme notes uploaded','Amira · 08:31',''],
+  ['ai','Draft generated from notes','AI writing assistant · 08:33','<span class="chip ai">AI</span>'],
+  ['ai','Statistic “95% of graduates…” added','AI writing assistant · 08:34','<span class="chip ai">AI</span>'],
+  ['amira','Tone edited, submitted for review','Amira · 09:12',''],
+  ['ai','Suggested: add participant quotes','AI writing assistant · pending','<span class="chip ai">AI</span>'],
+  ['web','Planned: AI translation FR / ES','Web team · after approval','<span class="chip ai">AI</span>']
+ ];
+ stage.innerHTML=`<div class="work">
+  <div class="pane"><div class="ph">Version history <small>· #2481</small><span class="r chip ai">AI use detected</span></div>
+   <div class="pb"><p class="note" style="margin:0 0 10px">Names and roles are fictional.</p><div class="hist">${H.map((h,i)=>`<div class="hv" style="animation-delay:${.15+i*.25}s">${av(h[0])}<div><b>${h[1]}</b>${h[3]}<p>${h[2]}</p></div></div>`).join('')}</div></div></div>
+  <div class="pane"><div class="ph">Does AI belong here? <span class="r dots2" id="pd">${CASES.map(()=>'<i></i>').join('')}</span></div>
+   <div class="pb" id="cbox"></div></div></div>`;
+ setTimeout(()=>modal({icon:'ai',tone:'ai',kicker:'Stage 2 of 3 · Assess',title:'Does AI belong here?',
+  html:'<p>The version history shows that AI was used to draft this content, and more AI uses are proposed. AI is neither automatically acceptable nor automatically forbidden. You decide, case by case.</p>',
+  steps:['Read each case on the right.','Choose <b>A: AI belongs here, with human oversight</b> or <b>B: AI does not belong here</b>.','Then pick the <b>reason</b> behind your decision. The reason matters as much as the choice.','Read the feedback and click <b>Next case</b>. There are 4 cases.'],
+  btn:'Assess the first case',onClose:drawCase}),1700);
+}
+function drawCase(){
+ const c=CASES[ci];$('#pd').querySelectorAll('i').forEach((d,i)=>{d.className=i<ci?(S.assess[i]?'ok':'bad'):i===ci?'on':''});
+ const order=shuffle([0,1,2]);
+ $('#cbox').innerHTML=`<div class="case">
+  <div class="scn"><small>Case ${ci+1} of ${CASES.length}</small>${c.s}</div>
+  <div class="lbl">1. Your decision</div>
+  <div class="opts"><button class="opt" data-v="A"><b>A · AI belongs here</b><span>with human oversight: a person verifies, checks quality and takes responsibility</span></button>
+  <button class="opt" data-v="B"><b>B · AI does not belong here</b><span>the use is inappropriate or can't be done safely or reliably with AI</span></button></div>
+  <div id="rbox"></div></div>`;
+ $('#cbox').scrollTop=0;
+ $('#cbox').querySelectorAll('.opt').forEach(b=>b.onclick=()=>{
+  $('#cbox').querySelectorAll('.opt').forEach(x=>{x.disabled=true;x.classList.toggle('sel',x===b)});
+  const okA=b.dataset.v===c.a;
+  $('#rbox').innerHTML=`<div class="lbl" style="margin-bottom:8px">2. Why?</div><div class="reasons">${order.map(i=>`<button class="rs" data-i="${i}">${c.r[i]}</button>`).join('')}</div>`;
+  $('#rbox').querySelectorAll('.rs').forEach(r=>r.onclick=()=>{
+   const okR=+r.dataset.i===c.ok,good=okA&&okR;
+   $('#rbox').querySelectorAll('.rs').forEach(x=>{x.disabled=true;if(+x.dataset.i===c.ok)x.classList.add('right');else if(x===r)x.classList.add('wrong')});
+   $('#cbox').querySelectorAll('.opt').forEach(x=>{if(x.dataset.v===c.a)x.classList.add('right');else if(x===b)x.classList.add('wrong')});
+   S.assess[ci]=good;snd(good?'ok':'bad');
+   const head=good?'Sound judgement.':okA?'Right decision, but look at the reason.':'Think again about this one.';
+   $('#rbox').insertAdjacentHTML('beforeend',`<div class="fb ${good?'ok':'bad'}" style="margin-top:10px"><b>${head}</b> The answer is <b>${c.a==='A'?'A, with human oversight':'B, AI does not belong here'}</b>. ${c.fb}</div>
+   <div style="display:flex;justify-content:flex-end;margin-top:10px"><button class="btn" id="nc">${ci<CASES.length-1?'Next case':'Continue to Decide'} ${IC.arrow}</button></div>`);
+   $('#nc').scrollIntoView({block:'nearest',behavior:'smooth'});
+   toast(good?'Decision and reason logged':'Logged. Read the feedback before moving on.',good?'ok':'bad');
+   $('#nc').onclick=()=>{ci++;if(ci<CASES.length)drawCase();else{$('#pd').querySelectorAll('i').forEach((d,i)=>d.className=S.assess[i]?'ok':'bad');startDecide()}};
+  });
+ });
+}
+function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+
+/* ---------- STAGE 3: DECIDE ---------- */
+const DEC=[
+ {k:'pub',c:'g',ic:'✓',t:'Ready to publish',d:'Meets the standards, AI use reviewed, accountable owner assigned',
+  fb:'Not yet. The content still has an inaccessible image, an off-brand headline, an unverified claim and expired dates. Publishing now would put wrong information in front of applicants.'},
+ {k:'rev',c:'y',ic:'↺',t:'Needs revision',d:'Has correctable issues to fix before publication',
+  fb:'Right call. Every issue can be fixed: update the dates, verify or remove the statistic, rewrite the headline, fix the image, and keep the fabricated quotes out. Then it comes back to you for review.'},
+ {k:'stop',c:'r',ic:'✕',t:'Do not publish',d:'The content or AI use makes publication inappropriate',
+  fb:'Stopping is sometimes right, for example if the team insisted on fabricated testimonials or the programme was cancelled. Here the problems are real but correctable, so the better decision is to send it back for revision.'}
+];
+function startDecide(){
+ S.stage=3;drawSteps();S.decTries=0;
+ const ai=S.assess.filter(Boolean).length;
+ stage.innerHTML=`<div class="work">
+  <div class="pane"><div class="ph">Your review of #2481</div><div class="pb"><div class="sum">
+   ${ORDER.map(k=>`<div class="si"><i>!</i><div><b>${ISSUES[k].t}</b> · ${ISSUES[k].c}</div></div>`).join('')}
+   <div class="si ai"><i>AI</i><div><b>AI use reviewed</b> · drafting and translation OK with oversight; invented quotes and personal data in a public tool are not</div></div>
+   <div class="si ok"><i>✓</i><div><b>You are accountable for this call</b> · the decision belongs to a human reviewer, not the AI tool</div></div>
+   <div class="mini" id="mini"><h3>Digital Skills Academy: the revolutionary AI-powered course…</h3><p>centre.example/news · Website, LinkedIn</p></div>
+  </div></div></div>
+  <div class="pane"><div class="ph">Publication decision <span class="r chip">Your call</span></div>
+   <div class="pb"><div class="dec">${DEC.map(d=>`<button class="dbtn ${d.c}" data-k="${d.k}"><span class="ic">${d.ic}</span><div><b>${d.t}</b><span>${d.d}</span></div></button>`).join('')}</div><div id="dfb"></div></div></div>
+ </div>`;
+ stage.querySelectorAll('.dbtn').forEach(b=>b.onclick=()=>decide(b));
+ modal({icon:'gavel',tone:'warn',kicker:'Stage 3 of 3 · Decide',title:'Make the publication decision',
+  html:'<p>You have decoded the content and assessed the AI use. Now make the call that a human reviewer makes before anything goes live.</p>',
+  steps:['Review your summary on the left.','Choose one of the three decisions on the right: <b>Ready to publish</b>, <b>Needs revision</b> or <b>Do not publish</b>.','Read the feedback, then see your review report.'],btn:'Make my decision'});
+}
+function decide(b){
+ const d=DEC.find(x=>x.k===b.dataset.k),ok=d.k==='rev';S.decTries++;
+ if(S.decTries===1)S.decision=d.k;
+ stage.querySelectorAll('.dbtn').forEach(x=>{x.classList.toggle('picked',x===b);if(ok)x.disabled=true});
+ $('#dfb').innerHTML=`<div class="fb ${ok?'ok':'bad'}" style="margin-top:12px"><b>${ok?'Returned for revision.':'Reconsider.'}</b> ${d.fb}</div>${ok?`<div style="display:flex;justify-content:flex-end;margin-top:10px"><button class="btn" id="rep">See my review report ${IC.arrow}</button></div>`:''}`;
+ if(ok){
+  $('#mini').insertAdjacentHTML('beforeend','<div class="stamp" style="color:var(--warn)"><span>RETURNED FOR REVISION</span></div>');
+  snd('stamp');setTimeout(()=>snd('ok'),350);toast('Status changed: Pending review → Needs revision','ok');
+  $('#rep').onclick=report;
+ }else{snd('bad');toast('Think about whether the issues can be fixed.','bad')}
+}
+
+/* ---------- REPORT ---------- */
+function report(){
+ S.stage=4;drawSteps();
+ const d1=Math.max(0,100-S.hints*8),d2=Math.round(S.assess.filter(Boolean).length/CASES.length*100),d4=S.decision==='rev'?100:50;
+ const tot=Math.round((d1+d2+d4)/3);
+ const acts=[['amira','Update dates, deadline and fee for the 2026 edition'],['luis','Verify the outcomes figure or remove it'],['web','Add alt text; move banner text into the page; fix link text and contrast'],['amira','Use the official programme title and a factual tone; no invented quotes'],['head','Approve the revised version before it goes live']];
+ stage.innerHTML=`<div class="rep">
+  <div class="pane"><div class="ph">Review report</div><div class="pb score">
+   <div class="row"><div class="big">${tot}%</div><div style="font-size:13px;color:var(--mut)">Review quality.<br>${tot>=85?'A careful, well-judged review.':tot>=65?'A solid review with a few gaps.':'Worth another go: read the feedback closely.'}</div></div>
+   ${[['Decode · issues found',d1,S.hints?S.hints+' hint'+(S.hints>1?'s':'')+' used':'no hints'],['Assess · AI judgement',d2,S.assess.filter(Boolean).length+' of 4 cases'],['Decide · final call',d4,S.decision==='rev'?'right first time':'corrected']].map(x=>`<div class="sc"><b><span>${x[0]}</span><span style="color:var(--mut);font-weight:500">${x[2]}</span></b><div class="meter"><u style="width:0" data-w="${x[1]}"></u></div></div>`).join('')}
+   <div class="key">The point was never to get the content published. <b>Publish</b> when it meets the standard, <b>revise</b> when issues can be fixed, and <b>stop</b> when they can't. AI can support the work, but a named person always owns the decision.</div>
+  </div></div>
+  <div class="pane"><div class="ph">Revision ticket #2481 <span class="r chip">Needs revision</span></div><div class="pb">
+   <div class="lbl" style="margin-bottom:8px">Sent back to the team with these actions</div>
+   <div class="tick">${acts.map((a,i)=>`<div style="animation-delay:${.2+i*.15}s">${av(a[0])}<span>${a[1]}</span><span class="chip blue">${P[a[0]].n.split(' ')[0]}</span></div>`).join('')}</div>
+   <p class="note" style="margin-top:10px">All names in this scenario are made up.</p>
+   <div class="row" style="margin-top:14px;justify-content:flex-end;flex-wrap:wrap"><button class="btn ghost" id="again">Play again</button></div>
+  </div></div></div>`;
+ setTimeout(()=>stage.querySelectorAll('[data-w]').forEach(u=>u.style.width=u.dataset.w+'%'),120);
+ $('#again').onclick=()=>{Object.assign(S,{stage:0,found:[],flags:[],hints:0,assess:[],decision:null,decTries:0});intro()};
+}
+
+/* ---------- help button ---------- */
+$('#helpBtn').onclick=()=>{
+ if(S.stage===1)help1();
+ else if(S.stage===2)modal({icon:'ai',tone:'ai',kicker:'Stage 2 · Assess',title:'Does AI belong here?',steps:['Read the case.','Choose <b>A</b> (AI with human oversight) or <b>B</b> (AI does not belong).','Pick the reason that best supports your decision.','Read the feedback, then click <b>Next case</b>.']});
+ else if(S.stage===3)modal({icon:'gavel',tone:'warn',kicker:'Stage 3 · Decide',title:'Make the publication decision',steps:['Choose Ready to publish, Needs revision or Do not publish.','Read the feedback.','Open your review report.']});
+ else modal({icon:'info',kicker:'How to play',title:'The Publishing Decision',html:'<p>You are the final reviewer before content goes live. Work through three stages:</p>',steps:['<b>Decode</b>: find what is wrong with the content and why it matters.','<b>Assess</b>: decide whether AI belongs in each part of the process.','<b>Decide</b>: publish, revise or stop. The final decision belongs to a human.']});
+};
+$('#bell').onclick=()=>toast(S.stage?'Submission #2481 is waiting for your decision.':'1 new submission in your review queue.');
+
+drawSteps();intro();
+}
+</script>
+</body>
+</html>
